@@ -1,0 +1,15 @@
+{
+  "id": "/",
+  "name": "1 Minute with God",
+  "short_name": "1 Minute",
+  "description": "One Bible verse a day, what it means and how to live it. / Un versículo al día.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#dfeaf2",
+  "theme_color": "#dfeaf2",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

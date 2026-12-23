@@ -1,0 +1,12 @@
+{
+  "name": "one-minute-with-god",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": { "directory": "./public" },
+  // Cloudflare creates this free database by itself on the first deploy.
+  "d1_databases": [{ "binding": "DB", "database_name": "one-minute-with-god" }],
+  // Every minute: send notifications that are due.
+  "triggers": { "crons": ["* * * * *"] },
+  "observability": { "enabled": true }
+}
