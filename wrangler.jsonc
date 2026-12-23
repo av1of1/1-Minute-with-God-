@@ -1,5 +1,5 @@
 {
-  "name": "one-minute-with-god",
+  "name": "1-minute-with-god",
   "main": "worker/index.js",
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat"],

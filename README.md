@@ -14,10 +14,10 @@ Everything runs on one free Cloudflare account: the app, the database and the ti
 
 1. Create an account at [dash.cloudflare.com](https://dash.cloudflare.com/sign-up) and stay on the **Free** plan.
 2. Open **Workers & Pages → Create application**, choose **GitHub**, and pick this repository.
-3. Set the project name to exactly `one-minute-with-god`. It must match the name in `wrangler.jsonc` or the build fails.
+3. Set the project name to exactly `1-minute-with-god`. It must match the name in `wrangler.jsonc` or the build fails.
 4. Leave the other settings alone (deploy command: `npx wrangler deploy`) and choose **Save and Deploy**.
 
-The database is created on the first deploy, and the notification keys on the first sign-up. You'll get a link like `https://one-minute-with-god.yourname.workers.dev`. That is the app: share it with anyone.
+The database is created on the first deploy, and the notification keys on the first sign-up. You'll get a link like `https://1-minute-with-god.yourname.workers.dev`. That is the app: share it with anyone.
 
 Prefer a terminal? `npm install`, then `npx wrangler login`, then `npm run deploy`.
 
