@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { nextSend } from '../worker/schedule.js';
 import { devotionalIndex } from '../public/day.js';
+import { spokenParts, spokenRef } from '../public/speech.js';
 import { DEVOTIONALS } from '../public/devotionals.js';
 
 const at = (s) => Date.parse(s);
@@ -48,5 +49,28 @@ test('every devotional is complete in both languages and reads in under a minute
         assert.ok(words <= 150, `${d[lang].ref} is ${words} words`);
       }
     }
+  }
+});
+
+test('references are read aloud as words', () => {
+  assert.equal(spokenRef('1 John 4:19', 'en'), 'First John, chapter 4, verse 19.');
+  assert.equal(spokenRef('2 Corintios 4:8-9', 'es'), 'Segunda de Corintios, capítulo 4, versículos 8 al 9.');
+});
+
+test('psalms are read by number, without "chapter"', () => {
+  assert.equal(spokenRef('Psalm 23:1', 'en'), 'Psalm 23, verse 1.');
+  assert.equal(spokenRef('Salmo 121:1-2', 'es'), 'Salmo 121, versículos 1 al 2.');
+});
+
+test('reading aloud keeps every word, in short pieces', () => {
+  const titles = { meaning: 'A', live: 'B' };
+  const words = (s) => s.match(/[\p{L}\d]+/gu);
+  for (const d of DEVOTIONALS) for (const lang of ['en', 'es']) for (const who of ['men', 'women']) {
+    const e = d[lang];
+    const parts = spokenParts(e, who, lang, titles);
+    const full = [e.verse, spokenRef(e.ref, lang), 'A', e.meaning, 'B', e[who]].join(' ');
+    assert.deepEqual(words(parts.join(' ')), words(full), e.ref);
+    assert.ok(Math.max(...parts.map((p) => p.length)) < 330, e.ref);
+    assert.ok(!parts.some((p) => p.includes('_')));
   }
 });

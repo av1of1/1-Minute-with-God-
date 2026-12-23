@@ -6,6 +6,8 @@ One Bible verse a day, what it means, and how to live it. It takes about a minut
 - **For men and women:** same verse and meaning, with a different "Live it today" for each.
 - **English or Spanish**, switchable at any time.
 - **A daily notification** at the time each person picks, in their own time zone.
+- **Listen:** the phone's own voice reads the day aloud, in either language.
+- **Yesterday's verse** and **saved verses.** Saved verses stay on that phone only.
 - **No sign-up.** The only things stored are a phone's notification address, language, time and time zone.
 
 ## Put it online (free, no credit card needed for the free plan)

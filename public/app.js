@@ -1,5 +1,6 @@
 import { DEVOTIONALS } from './devotionals.js';
 import { devotionalIndex } from './day.js';
+import { spokenParts } from './speech.js';
 
 const TEXT = {
   en: {
@@ -18,6 +19,9 @@ const TEXT = {
     install: 'iPhone only sends daily reminders from apps on your Home Screen. It takes a few seconds:',
     steps: ['Tap the Share button (a square with an arrow pointing up).', 'Choose “Add to Home Screen”, then “Add”.', 'Open 1 Minute from your Home Screen and pick your time.'],
     skip: 'Just read today’s verse', how: 'Show me how',
+    listen: 'Listen', stopVoice: 'Stop', keep: 'Save', kept: 'Saved',
+    yesterday: 'Yesterday’s verse', today: 'Today’s verse', favorites: 'Saved verses',
+    noFavorites: 'Nothing saved yet. Tap “Save” on a verse you want to keep.',
   },
   es: {
     app: '1 minuto con Dios',
@@ -35,6 +39,9 @@ const TEXT = {
     install: 'El iPhone solo envía recordatorios diarios de aplicaciones que están en la pantalla de inicio. Toma unos segundos:',
     steps: ['Toca el botón Compartir (un cuadrado con una flecha hacia arriba).', 'Elige “Agregar a inicio” y luego “Agregar”.', 'Abre 1 Minute desde tu pantalla de inicio y escoge tu hora.'],
     skip: 'Solo leer el versículo de hoy', how: 'Muéstrame cómo',
+    listen: 'Escuchar', stopVoice: 'Detener', keep: 'Guardar', kept: 'Guardado',
+    yesterday: 'Versículo de ayer', today: 'Versículo de hoy', favorites: 'Versículos guardados',
+    noFavorites: 'Todavía no hay nada guardado. Toca “Guardar” en un versículo que quieras conservar.',
   },
 };
 
@@ -61,6 +68,7 @@ function el(tag, props = {}, ...children) {
 const link = (text, onclick) => el('button', { type: 'button', className: 'link', textContent: text, onclick });
 
 function show(view, ...nodes) {
+  stopVoice();
   document.documentElement.lang = settings.lang;
   document.title = t().app;
   app.dataset.view = view;
@@ -141,29 +149,133 @@ function reminderNotice() {
   return box(el('p', { textContent: words.off }), button, status);
 }
 
+// ---------- Listen ----------
+
+let reading = null; // the Listen button in use, if any
+function stopVoice() {
+  if (!reading) return;
+  reading.textContent = `▶\uFE0E ${t().listen}`;
+  reading = null;
+  speechSynthesis.cancel();
+}
+
+function listenButton(entry) {
+  if (!('speechSynthesis' in window)) return null;
+  const button = el('button', { type: 'button', className: 'action', textContent: `▶\uFE0E ${t().listen}` });
+  button.onclick = () => {
+    if (reading) return stopVoice();
+    const { lang } = settings;
+    const voices = speechSynthesis.getVoices().filter((v) => v.lang.toLowerCase().startsWith(lang));
+    const voice = voices.find((v) => (lang === 'es' ? /es[-_](MX|US|419)/i : /en[-_]US/i).test(v.lang)) ?? voices[0];
+    const parts = spokenParts(entry, settings.who, lang, t());
+    reading = button;
+    button.textContent = `■\uFE0E ${t().stopVoice}`;
+    parts.forEach((text, i) => {
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = voice?.lang ?? (lang === 'es' ? 'es-MX' : 'en-US');
+      if (voice) u.voice = voice;
+      u.rate = 0.95;
+      const finish = () => { if (reading === button) stopVoice(); };
+      if (i === parts.length - 1) u.onend = finish;
+      u.onerror = (e) => { if (e.error !== 'canceled' && e.error !== 'interrupted') finish(); };
+      speechSynthesis.speak(u);
+    });
+  };
+  return button;
+}
+addEventListener('pagehide', stopVoice);
+
+// ---------- Saved verses ----------
+// Kept on this phone only, as positions in the yearly list, newest first.
+
+function favorites() {
+  try {
+    return JSON.parse(localStorage.getItem('favorites') ?? '[]').filter((i) => DEVOTIONALS[i]);
+  } catch { return []; }
+}
+
+function saveButton(index) {
+  const button = el('button', { type: 'button', className: 'action' });
+  const draw = () => {
+    const on = favorites().includes(index);
+    button.textContent = on ? `♥\uFE0E ${t().kept}` : `♡\uFE0E ${t().keep}`;
+    button.setAttribute('aria-pressed', on);
+  };
+  button.onclick = () => {
+    const list = favorites();
+    localStorage.setItem('favorites', JSON.stringify(list.includes(index) ? list.filter((i) => i !== index) : [index, ...list]));
+    draw();
+  };
+  draw();
+  return button;
+}
+
 // ---------- Screens ----------
 
 const clock = (time) => new Date(`2027-01-01T${time}`).toLocaleTimeString(settings.lang, { hour: 'numeric', minute: '2-digit' });
+const dateText = (date) => date.toLocaleDateString(settings.lang, { weekday: 'long', month: 'long', day: 'numeric' });
+const indexOf = (date) => devotionalIndex(date.getMonth() + 1, date.getDate());
+
+function entryNodes(index) {
+  const words = t();
+  const d = DEVOTIONALS[index][settings.lang];
+  return [
+    el('h1', { className: 'topic', textContent: d.topic }),
+    el('blockquote', { className: d.verse.length > 150 ? 'long' : '', textContent: d.verse }),
+    el('p', { className: 'ref', textContent: d.ref }),
+    el('div', { className: 'actions' }, listenButton(d), saveButton(index)),
+    el('section', {}, el('h2', { textContent: words.meaning }), el('p', { textContent: d.meaning })),
+    el('section', { className: 'live' }, el('h2', { textContent: words.live }), el('p', { textContent: d[settings.who] })),
+  ];
+}
 
 let shownDay;
 function todayView() {
   const words = t();
   const now = new Date();
   shownDay = now.toDateString();
-  const d = DEVOTIONALS[devotionalIndex(now.getMonth() + 1, now.getDate())][settings.lang];
-  const date = now.toLocaleDateString(settings.lang, { weekday: 'long', month: 'long', day: 'numeric' });
   const notice = reminderNotice();
   show('today',
-    el('div', { className: 'top' }, el('span', { textContent: date }), link(words.settings, settingsView)),
+    el('div', { className: 'top' }, el('span', { textContent: dateText(now) }), link(words.settings, settingsView)),
     el('div', { className: 'minute', ariaHidden: 'true' }, el('i')),
-    el('h1', { className: 'topic', textContent: d.topic }),
-    el('blockquote', { className: d.verse.length > 150 ? 'long' : '', textContent: d.verse }),
-    el('p', { className: 'ref', textContent: d.ref }),
-    el('section', {}, el('h2', { textContent: words.meaning }), el('p', { textContent: d.meaning })),
-    el('section', { className: 'live' }, el('h2', { textContent: words.live }), el('p', { textContent: d[settings.who] })),
+    ...entryNodes(indexOf(now)),
+    el('nav', { className: 'more' }, link(words.yesterday, yesterdayView), link(words.favorites, favoritesView)),
     notice,
     el('footer', {}, el('p', { textContent: words.done }), notice ? null : el('p', { textContent: `${words.on} ${clock(settings.time)}` }), el('p', { textContent: words.source })),
   );
+}
+
+function yesterdayView() {
+  const words = t();
+  const now = new Date();
+  shownDay = now.toDateString();
+  const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 12);
+  show('yesterday',
+    el('div', { className: 'top gap' }, el('span', { textContent: dateText(date) }), link(words.today, todayView)),
+    ...entryNodes(indexOf(date)),
+    el('footer', {}, el('p', { textContent: words.source })));
+}
+
+function favoritesView() {
+  const words = t();
+  const list = favorites();
+  show('favorites',
+    el('div', { className: 'top' }, link(words.back, todayView)),
+    el('h1', { textContent: words.favorites }),
+    list.length
+      ? el('ul', { className: 'list' }, ...list.map((index) => {
+        const d = DEVOTIONALS[index][settings.lang];
+        return el('li', {}, el('button', { type: 'button', onclick: () => favoriteView(index) },
+          el('strong', { textContent: d.ref }), el('span', { textContent: d.verse })));
+      }))
+      : el('p', { className: 'lead', textContent: words.noFavorites }));
+}
+
+function favoriteView(index) {
+  show('favorite',
+    el('div', { className: 'top gap' }, link(t().back, favoritesView)),
+    ...entryNodes(index),
+    el('footer', {}, el('p', { textContent: t().source })));
 }
 
 function choice(name, legend, options, onchange) {
@@ -238,5 +350,5 @@ if (saved?.reminders && canPush && Notification.permission === 'granted') subscr
 
 // Phones keep apps open for days: show the new verse when the date has changed.
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && app.dataset.view === 'today' && shownDay !== new Date().toDateString()) todayView();
+  if (!document.hidden && ['today', 'yesterday'].includes(app.dataset.view) && shownDay !== new Date().toDateString()) todayView();
 });

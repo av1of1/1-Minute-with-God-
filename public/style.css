@@ -44,6 +44,19 @@ button { cursor: pointer; }
 blockquote { margin: .5rem 0 0; font: 1.625rem/1.36 var(--serif); text-wrap: pretty; }
 blockquote.long { font-size: 1.3125rem; line-height: 1.45; }
 .ref { margin-top: .75rem; font-weight: 600; }
+.actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
+.action {
+  min-height: 2.75rem; padding: 0 1.125rem; border: 2px solid var(--line); border-radius: 1rem;
+  background: none; font-weight: 600;
+}
+.action[aria-pressed=true] { border-color: var(--sun); }
+.more { display: flex; flex-wrap: wrap; gap: 0 1.5rem; margin-top: 1.25rem; }
+.gap { margin-bottom: 1.25rem; }
+.list { margin: 1.25rem 0 0; padding: 0; list-style: none; }
+.list li { border-top: 2px solid var(--line); }
+.list button { width: 100%; padding: 1rem 0; border: 0; background: none; text-align: left; }
+.list strong { display: block; }
+.list span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--soft); }
 section { margin-top: 1.75rem; }
 h2 { font-size: 1.0625rem; line-height: 1.4; margin-bottom: .25rem; }
 .live { padding: 1.125rem 1.25rem; border-radius: 1rem; background: var(--panel); }
